@@ -15,9 +15,9 @@ namespace Utilizr.WPF.Converters
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            bool visibile = (bool)value;
+            bool visible = (bool)value;
 
-            if (visibile)
+            if (visible)
                 return Visibility.Visible;
 
             return parameter is BooleanToVisibilityConverterType && ((BooleanToVisibilityConverterType)parameter) == BooleanToVisibilityConverterType.HiddenOnFalse
