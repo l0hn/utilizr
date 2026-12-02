@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Utilizr.Win32.Advapi32.Flags;
 using Utilizr.Win32.Advapi32.Structs;
@@ -43,6 +42,10 @@ namespace Utilizr.Win32.Advapi32
             IntPtr pSID,
             [In, Out, MarshalAs(UnmanagedType.LPTStr)] ref string pStringSid);
 
+        [DllImport(ADVAPI32_DLL, CharSet = CharSet.Auto)]
+        public static extern bool ConvertStringSidToSidW(
+            string stringSid,
+            out IntPtr sid);
 
         [DllImport(ADVAPI32_DLL, CharSet = CharSet.Unicode, SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]

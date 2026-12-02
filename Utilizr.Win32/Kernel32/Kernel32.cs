@@ -31,6 +31,9 @@ namespace Utilizr.Win32.Kernel32
         public static extern IntPtr LoadResource(IntPtr hModule, IntPtr hResInfo);
 
         [DllImport(KERNEL32_DLL, SetLastError = true)]
+        public static extern IntPtr LocalFree(IntPtr hMem);
+
+        [DllImport(KERNEL32_DLL, SetLastError = true)]
         public static extern uint SizeofResource(IntPtr hModule, IntPtr hResInfo);
 
         [DllImport(KERNEL32_DLL, SetLastError = true)]
@@ -290,5 +293,8 @@ namespace Utilizr.Win32.Kernel32
 
         [DllImport(KERNEL32_DLL, SetLastError = true)]
         public static extern bool GetPhysicallyInstalledSystemMemory(out long totalKb);
+
+        [DllImport(KERNEL32_DLL, SetLastError = true)]
+        public static extern int GetPackagePathByFullName(string packageFullName, ref uint pathLength, StringBuilder path);
     }
 }

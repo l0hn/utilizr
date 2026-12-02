@@ -10,8 +10,11 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using Utilizr.Win32.Combase;
+using Utilizr.Win32.Kernel32;
 
 namespace Utilizr.Win.Util
 {
@@ -68,29 +71,32 @@ namespace Utilizr.Win.Util
         const int SLOT_User_InstallState = 7;
 
         const int PackageSignatureKind_System = 4;
+
+        const int PackageSignatureKind_Store = 3;
+
         const int RO_INIT_MULTITHREADED = 1;
 
         // ------------------------------------------------------------- P/Invoke
-        [DllImport("combase.dll")]
-        static extern int RoInitialize(int initType);
+        //[DllImport("combase.dll")]
+        //static extern int RoInitialize(int initType);
 
-        [DllImport("combase.dll")]
-        static extern void RoUninitialize();
+        //[DllImport("combase.dll")]
+        //static extern void RoUninitialize();
 
-        [DllImport("combase.dll")]
-        static extern int RoActivateInstance(IntPtr activatableClassId, out IntPtr instance);
+        //[DllImport("combase.dll")]
+        //static extern int RoActivateInstance(IntPtr activatableClassId, out IntPtr instance);
 
-        [DllImport("combase.dll", CharSet = CharSet.Unicode)]
-        static extern int WindowsCreateString(string sourceString, int length, out IntPtr hstring);
+        //[DllImport("combase.dll", CharSet = CharSet.Unicode)]
+        //static extern int WindowsCreateString(string sourceString, int length, out IntPtr hstring);
 
-        [DllImport("combase.dll")]
-        static extern int WindowsDeleteString(IntPtr hstring);
+        //[DllImport("combase.dll")]
+        //static extern int WindowsDeleteString(IntPtr hstring);
 
-        [DllImport("combase.dll")]
-        static extern IntPtr WindowsGetStringRawBuffer(IntPtr hstring, out uint length);
+        //[DllImport("combase.dll")]
+        //static extern IntPtr WindowsGetStringRawBuffer(IntPtr hstring, out uint length);
 
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-        public static extern int GetPackagePathByFullName(string packageFullName, ref uint pathLength, StringBuilder path);
+        //[DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        //public static extern int GetPackagePathByFullName(string packageFullName, ref uint pathLength, StringBuilder path);
 
         delegate int QueryInterfaceFn(IntPtr self, ref Guid iid, out IntPtr result);
         delegate uint ReleaseFn(IntPtr self);
@@ -163,10 +169,10 @@ namespace Utilizr.Win.Util
             if (h == IntPtr.Zero) return string.Empty;
             try
             {
-                IntPtr buf = WindowsGetStringRawBuffer(h, out uint len);
+                IntPtr buf = Combase.WindowsGetStringRawBuffer(h, out uint len);
                 return Marshal.PtrToStringUni(buf, (int)len);
             }
-            finally { WindowsDeleteString(h); }
+            finally { Combase.WindowsDeleteString(h); }
         }
 
         // IIterable<T> -> sequence of owned ComPtr (caller disposes each item).
@@ -186,14 +192,14 @@ namespace Utilizr.Win.Util
         static ComPtr CreatePackageManager()
         {
             const string cls = "Windows.Management.Deployment.PackageManager";
-            Check(WindowsCreateString(cls, cls.Length, out IntPtr hClass));
+            Check(Combase.WindowsCreateString(cls, cls.Length, out IntPtr hClass));
             try
             {
-                Check(RoActivateInstance(hClass, out IntPtr inspectable));
+                Check(Combase.RoActivateInstance(hClass, out IntPtr inspectable));
                 using (var insp = new ComPtr(inspectable))
                     return insp.As(IID_IPackageManager);
             }
-            finally { WindowsDeleteString(hClass); }
+            finally { Combase.WindowsDeleteString(hClass); }
         }
 
         static string GetInstallPath(string fullName)
@@ -202,10 +208,10 @@ namespace Utilizr.Win.Util
             uint len = 0;
             int rc = 0;
 
-            rc = GetPackagePathByFullName(fullName, ref len, null);
+            rc = Kernel32.GetPackagePathByFullName(fullName, ref len, null);
             if (rc != 122 /*ERROR_INSUFFICIENT_BUFFER*/ || len == 0) return string.Empty;
             var sb = new StringBuilder((int)len);
-            rc = GetPackagePathByFullName(fullName, ref len, sb);
+            rc = Kernel32.GetPackagePathByFullName(fullName, ref len, sb);
             return rc == 0 ? sb.ToString() : string.Empty;
         }
 
@@ -218,7 +224,7 @@ namespace Utilizr.Win.Util
 
             // S_OK / S_FALSE => we own a ref and must balance it. RPC_E_CHANGED_MODE (thread already
             // STA) is fine: WinRT is usable either way, we just must not call RoUninitialize.
-            bool initialised = RoInitialize(RO_INIT_MULTITHREADED) >= 0;
+            bool initialised = Combase.RoInitialize(RO_INIT_MULTITHREADED) >= 0;
             try
             {
                 using (var pm = CreatePackageManager())
@@ -232,7 +238,8 @@ namespace Utilizr.Win.Util
                                 try
                                 {
                                     var app = TryBuildApp(pm, rawPkg);
-                                    if (app != null) results.Add(app);
+                                    if (app != null && results.Any(a => a.FullName == app.FullName) == false)
+                                        results.Add(app);
                                 }
                                 catch (COMException) { /* skip packages that fail to resolve */ }
                             }
@@ -242,7 +249,7 @@ namespace Utilizr.Win.Util
             }
             finally
             {
-                if (initialised) RoUninitialize();
+                if (initialised) Combase.RoUninitialize();
             }
             return results;
         }
@@ -262,7 +269,7 @@ namespace Utilizr.Win.Util
             }
         }
 
-        static PackagedApp TryBuildApp(ComPtr pm, ComPtr rawPkg)
+        static PackagedApp? TryBuildApp(ComPtr pm, ComPtr rawPkg)
         {
             using (var pkg = rawPkg.As(IID_IPackage))
             {
@@ -273,8 +280,7 @@ namespace Utilizr.Win.Util
                     using (var pkg2 = pkg.As(IID_IPackage2))
                         if (GetBool(pkg2, SLOT_Package2_IsBundle)) return null;
 
-                    if (GetInt32(pkg4, SLOT_Package4_SignatureKind) == PackageSignatureKind_System)
-                        return null;
+                    if (GetInt32(pkg4, SLOT_Package4_SignatureKind) != PackageSignatureKind_Store) return null;
                 }
 
                 var app = new PackagedApp();
@@ -286,7 +292,7 @@ namespace Utilizr.Win.Util
 
                 app.InstallLocation = Info.User.RunAsImpersonated(() => new InstllPathDataWrapper(GetInstallPath(app!.FullName!)))._data;
 
-                Check(WindowsCreateString(app.FullName, app.FullName.Length, out IntPtr hFull));
+                Check(Combase.WindowsCreateString(app.FullName, app.FullName.Length, out IntPtr hFull));
                 try
                 {
                     Check(pm.Fn<StringToObjectFn>(SLOT_PM_FindUsers)(pm.Ptr, hFull, out IntPtr usersPtr));
@@ -306,7 +312,7 @@ namespace Utilizr.Win.Util
                         }
                     }
                 }
-                finally { WindowsDeleteString(hFull); }
+                finally { Combase.WindowsDeleteString(hFull); }
 
                 return app;
             }
