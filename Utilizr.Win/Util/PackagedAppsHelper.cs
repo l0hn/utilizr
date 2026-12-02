@@ -76,28 +76,6 @@ namespace Utilizr.Win.Util
 
         const int RO_INIT_MULTITHREADED = 1;
 
-        // ------------------------------------------------------------- P/Invoke
-        //[DllImport("combase.dll")]
-        //static extern int RoInitialize(int initType);
-
-        //[DllImport("combase.dll")]
-        //static extern void RoUninitialize();
-
-        //[DllImport("combase.dll")]
-        //static extern int RoActivateInstance(IntPtr activatableClassId, out IntPtr instance);
-
-        //[DllImport("combase.dll", CharSet = CharSet.Unicode)]
-        //static extern int WindowsCreateString(string sourceString, int length, out IntPtr hstring);
-
-        //[DllImport("combase.dll")]
-        //static extern int WindowsDeleteString(IntPtr hstring);
-
-        //[DllImport("combase.dll")]
-        //static extern IntPtr WindowsGetStringRawBuffer(IntPtr hstring, out uint length);
-
-        //[DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-        //public static extern int GetPackagePathByFullName(string packageFullName, ref uint pathLength, StringBuilder path);
-
         delegate int QueryInterfaceFn(IntPtr self, ref Guid iid, out IntPtr result);
         delegate uint ReleaseFn(IntPtr self);
         delegate int GetObjectFn(IntPtr self, out IntPtr result);
