@@ -1,0 +1,29 @@
+﻿using System;
+using System.Runtime.InteropServices;
+
+namespace Utilizr.Win32.Combase
+{
+    public static class Combase
+    {
+        const string COMBASE_DLL = "combase.dll";
+
+        [DllImport(COMBASE_DLL, SetLastError = true)]
+        public static extern int RoInitialize(int initType);
+
+        [DllImport(COMBASE_DLL, SetLastError = true)]
+        public static extern void RoUninitialize();
+
+        [DllImport(COMBASE_DLL, SetLastError = true)]
+        public static extern int RoActivateInstance(IntPtr activatableClassId, out IntPtr instance);
+
+        [DllImport(COMBASE_DLL, CharSet = CharSet.Unicode, SetLastError = true)]
+        public static extern int WindowsCreateString(string sourceString, int length, out IntPtr hstring);
+
+        [DllImport(COMBASE_DLL, SetLastError = true)]
+        public static extern int WindowsDeleteString(IntPtr hstring);
+
+        [DllImport(COMBASE_DLL, SetLastError = true)]
+        public static extern IntPtr WindowsGetStringRawBuffer(IntPtr hstring, out uint length);
+    }
+}
+
