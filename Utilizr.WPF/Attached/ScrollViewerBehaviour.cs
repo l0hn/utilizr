@@ -1,14 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace Utilizr.WPF.Attached
 {
     public static class ScrollViewerBehaviour
     {
+        #region ScrollHorizontalOffset Attached Property
         public static readonly DependencyProperty ScrollHorizontalOffsetProperty =
            DependencyProperty.RegisterAttached(
                "ScrollHorizontalOffset",
@@ -37,9 +38,10 @@ namespace Utilizr.WPF.Attached
         {
             obj.SetValue(ScrollHorizontalOffsetProperty, value);
         }
+        #endregion
 
 
-
+        #region AutoScrollToTop Attached Property
         public static readonly DependencyProperty AutoScrollToTopProperty =
             DependencyProperty.RegisterAttached(
                 "AutoScrollToTop",
@@ -72,8 +74,7 @@ namespace Utilizr.WPF.Attached
         {
             obj.SetValue(AutoScrollToTopProperty, value);
         }
-
-
+        #endregion
 
 
         #region ApplyCutOffOpacity Attached Property
@@ -120,6 +121,59 @@ namespace Utilizr.WPF.Attached
             obj.SetValue(ApplyCutOffOpacityProperty, val);
         }
         #endregion
+
+
+        #region ShiftWheelHorizontalScrolling Attached Property
+        public static readonly DependencyProperty ShiftWheelHorizontalScrollingProperty =
+            DependencyProperty.RegisterAttached(
+                "ShiftWheelHorizontalScrolling",
+                typeof(bool),
+                typeof(ScrollViewerBehaviour),
+                new PropertyMetadata(false, OnShiftWheelHorizontalScrollingChanged)
+            );
+
+        private static void OnShiftWheelHorizontalScrollingChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (d is not ScrollViewer scrollViewer)
+                return;
+
+            if ((bool)e.NewValue)
+            {
+                scrollViewer.PreviewMouseWheel += ScrollViewer_PreviewMouseWheel;
+            }
+            else
+            {
+                scrollViewer.PreviewMouseWheel -= ScrollViewer_PreviewMouseWheel;
+            }
+        }
+
+        private static void ScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+            {
+                var scrollViewer = (ScrollViewer)sender;
+
+                if (scrollViewer.ScrollableWidth > 0)
+                {
+                    scrollViewer.ScrollToHorizontalOffset(scrollViewer.HorizontalOffset - e.Delta);
+                    e.Handled = true;
+                }
+            }
+        }
+
+        public static bool GetShiftWheelHorizontalScrolling(ScrollViewer obj)
+        {
+            return (bool)obj.GetValue(ShiftWheelHorizontalScrollingProperty);
+        }
+
+        public static void SetShiftWheelHorizontalScrolling(ScrollViewer obj, bool val)
+        {
+            obj.SetValue(ShiftWheelHorizontalScrollingProperty, val);
+        }
+        #endregion
+
+
+
 
 
         static Brush? _solidBrush;
