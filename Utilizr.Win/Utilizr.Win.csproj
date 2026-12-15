@@ -9,9 +9,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="System.Management" Version="10.0.7" />
-    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.7" />
-    <PackageReference Include="System.Threading.AccessControl" Version="10.0.7" />
+    <PackageReference Include="System.Management" Version="10.0.16" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.16" />
+    <PackageReference Include="System.Threading.AccessControl" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
