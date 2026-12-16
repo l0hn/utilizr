@@ -208,6 +208,8 @@ namespace Utilizr.Win.Info
             bool result = false;
             exitCode = null;
 
+            Log.Info("*** 1");
+
             var pi = new PROCESS_INFORMATION();
             var saProcess = new SECURITY_ATTRIBUTES();
             var saThread = new SECURITY_ATTRIBUTES();
@@ -248,6 +250,8 @@ namespace Utilizr.Win.Info
 
             if (userInteractive)
             {
+                Log.Info("*** 2");
+
                 result = Kernel32.CreateProcess(
                     null,
                     cmdLine,
@@ -263,6 +267,7 @@ namespace Utilizr.Win.Info
             }
             else
             {
+                Log.Info("*** 3");
                 result = Advapi32.CreateProcessAsUser(
                     token,
                     null,
@@ -278,8 +283,10 @@ namespace Utilizr.Win.Info
                 );
             }
 
+            Log.Info("*** 4");
             if (result == false)
             {
+                Log.Info("*** 5");
                 int error = Marshal.GetLastWin32Error();
                 Log.Exception(new Win32Exception(error), $"{nameof(Advapi32.CreateProcessAsUser)}");
 
@@ -288,19 +295,23 @@ namespace Utilizr.Win.Info
 
             if (!waitForExit)
             {
+                Log.Info("*** 6");
                 pidSetCallback?.Invoke((int)pi.dwProcessId);
                 Kernel32.CloseHandle(pi.hProcess);
                 return true;
             }
 
+            Log.Info("*** 7");
             var job = new WindowsJobObject();
             job.StartProcessAndWait(pi);
 
             pidSetCallback?.Invoke((int)pi.dwProcessId);
 
+            Log.Info("*** 8");
             uint ec = 0;
             for (var trys = 10; trys > 0; trys--)
             {
+                Log.Info("*** 9");
                 Kernel32.GetExitCodeProcess(pi.hProcess, out ec);
                 if (ec != 259)
                 {
@@ -308,10 +319,12 @@ namespace Utilizr.Win.Info
                     break;
                 }
                 Thread.Sleep(1000);
+                Log.Info("*** 10");
             }
 
             Kernel32.CloseHandle(pi.hProcess);
 
+            Log.Info("*** 11");
             return result;
         }
 
